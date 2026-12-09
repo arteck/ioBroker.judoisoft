@@ -39,6 +39,13 @@ The read-only reply contains a `help` string and a `commands` array with `{ comm
 Device controls use state writes with `ack: false`.
 
 ## Changelog
+
+### **WORK IN PROGRESS**
+
+- Manage multiple JUDO devices in one instance through ioBroker Device Manager. Each device has its own cloud, local, or REST API connection settings and polling interval.
+- Import existing settings automatically as an editable default device. It keeps root-level IDs such as `judoisoft.0.Date`. Additional devices use IDs such as `judoisoft.0.workshop.Date`.
+- Require ioBroker Admin 7.8.20 or newer.
+
 ### 1.1.7 (2026-09-09)
 - try fix release
 - Add Node.js 26 to CI test matrix - #218
