@@ -91,11 +91,14 @@ tests.integration(path.join(__dirname, '..'), {
                 assert.match(reply.help, /local REST API/);
                 assert.match(reply.help, /WaterStop \(boolean\) closes the shutoff valve with true/);
                 assert.doesNotMatch(reply.help, /StandBy/);
+                const devices = await sendToAdapter(harness, 'dm:loadDevices');
+                assert.equal(devices.add[0].id, 'default');
+                assert.equal(devices.add[0].status, 'disconnected');
             });
         });
 
         suite('Device Manager', getHarness => {
-            it('keeps legacy IDs while adding, editing and removing a second device', async function () {
+            it('migrates the default device and manages both devices under their own IDs', async function () {
                 this.timeout(45_000);
                 const harness = getHarness();
                 const original = await restDevice('0507170a1b1b', 'legacy-password');
@@ -112,7 +115,9 @@ tests.integration(path.join(__dirname, '..'), {
                     await harness.changeAdapterConfig('judoisoft', {
                         native: {
                             restApi: true,
-                            ip: original.address,
+                            ip: '',
+                            ipaddress: original.address,
+                            deviceIndex: 2,
                             user: 'admin',
                             password: 'legacy-password',
                             interval: 1,
@@ -121,6 +126,21 @@ tests.integration(path.join(__dirname, '..'), {
                     await startAdapter();
 
                     assert.equal(await getState('Date'), 1688552847000);
+                    assert.equal(await harness.objects.getObjectAsync(`${instance}.default.Date`), null);
+                    const migrated = (await harness.objects.getObjectAsync(`${instance}.info`)).native.defaultDevice;
+                    assert.equal(migrated.name, 'Default device');
+                    const { password, ...settings } = migrated.config;
+                    assert.deepEqual(settings, {
+                        cloud: false,
+                        restApi: true,
+                        deviceIndex: 2,
+                        interval: 1,
+                        user: 'admin',
+                        ip: original.address,
+                    });
+                    assert(password);
+                    assert.notEqual(password, 'legacy-password');
+
                     const info = await send('instanceInfo');
                     assert.equal(info.apiVersion, 'v3');
                     assert.equal(info.actions[0].id, 'add');
@@ -161,6 +181,20 @@ tests.integration(path.join(__dirname, '..'), {
                         names.add.map(device => device.id),
                         ['default', 'workshop'],
                     );
+                    const defaultEdit = await send('deviceAction', { deviceId: 'default', actionId: 'edit' });
+                    assert.equal(defaultEdit.form.data.ip, original.address);
+                    assert.equal(defaultEdit.form.data.password, '');
+                    const defaultEdited = await send('actionProgress', {
+                        origin: defaultEdit.origin,
+                        data: { ...defaultEdit.form.data, name: 'Basement', interval: 2 },
+                    });
+                    assert.equal(defaultEdited.result.refresh, 'devices');
+                    const updatedDefault = (await harness.objects.getObjectAsync(`${instance}.info`)).native
+                        .defaultDevice;
+                    assert.equal(updatedDefault.name, 'Basement');
+                    assert.equal(updatedDefault.config.interval, 2);
+                    await waitFor(async () => (await getState('info.connection')) === true, 'Edited default connected');
+
                     const edit = await send('deviceAction', { deviceId: 'workshop', actionId: 'edit' });
                     assert.equal(edit.form.data.password, '');
                     const edited = await send('actionProgress', {
@@ -198,6 +232,18 @@ tests.integration(path.join(__dirname, '..'), {
                     assert.equal(await harness.objects.getObjectAsync(`${instance}.workshop.Date`), null);
                     assert.equal(await getState('Date'), 1688552847000);
                     assert.equal(await getState('info.connection'), true);
+
+                    await send('loadDevices');
+                    const removeDefault = await send('deviceAction', { deviceId: 'default', actionId: 'delete' });
+                    const defaultRemoved = await send('actionProgress', {
+                        origin: removeDefault.origin,
+                        confirm: true,
+                    });
+                    assert.equal(defaultRemoved.result.refresh, 'devices');
+                    assert.equal((await harness.objects.getObjectAsync(`${instance}.info`)).native.defaultDevice, null);
+                    assert.equal(await getState('Date'), 1688552847000);
+                    assert.equal(await getState('info.connection'), false);
+                    assert(!harness.hasLog('legacy-password'));
                 } finally {
                     original.server.close();
                     workshop.server.close();
@@ -205,12 +251,57 @@ tests.integration(path.join(__dirname, '..'), {
             });
         });
 
+        suite('Saved default device', getHarness => {
+            it('uses the migrated settings on startup when the legacy settings still exist', async function () {
+                this.timeout(15_000);
+                const harness = getHarness();
+                const device = await restDevice('0507170a1b1b', 'saved-password');
+                try {
+                    await harness.changeAdapterConfig('judoisoft', {
+                        native: { restApi: true, ip: device.address, user: 'admin', password: 'legacy-password' },
+                    });
+                    const defaultDevice = {
+                        name: 'Basement',
+                        config: {
+                            cloud: false,
+                            restApi: true,
+                            deviceIndex: 0,
+                            interval: 2,
+                            user: 'admin',
+                            ip: device.address,
+                            password: await harness.encryptValue('saved-password'),
+                        },
+                    };
+                    const info = await harness.objects.getObjectAsync(`${instance}.info`);
+                    info.native.defaultDevice = defaultDevice;
+                    await harness.objects.setObjectAsync(info._id, info);
+
+                    await harness.startAdapter();
+                    const getState = async id => (await harness.states.getStateAsync(`${instance}.${id}`))?.val;
+                    await waitFor(async () => (await getState('info.connection')) === true, 'Saved default connected');
+                    assert.equal(await getState('Date'), 1688552847000);
+                    assert.deepEqual(
+                        (await harness.objects.getObjectAsync(`${instance}.info`)).native.defaultDevice,
+                        defaultDevice,
+                    );
+                } finally {
+                    device.server.close();
+                }
+            });
+        });
+
         suite('Persisted devices', getHarness => {
-            it('loads a saved device and its credentials without a default device', async function () {
+            it('loads a saved device after the default device was removed', async function () {
                 this.timeout(15_000);
                 const harness = getHarness();
                 const workshop = await restDevice('0607170a1b1b', 'workshop-password');
                 try {
+                    await harness.changeAdapterConfig('judoisoft', {
+                        native: { restApi: true, ip: workshop.address, user: 'admin', password: 'workshop-password' },
+                    });
+                    const info = await harness.objects.getObjectAsync(`${instance}.info`);
+                    info.native.defaultDevice = null;
+                    await harness.objects.setObjectAsync(info._id, info);
                     await harness.objects.setObjectAsync(`${instance}.workshop`, {
                         type: 'device',
                         common: { name: 'Workshop' },

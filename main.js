@@ -1,7 +1,7 @@
 'use strict';
 
 const utils = require('@iobroker/adapter-core');
-const { COMMANDS, DEFAULT_DEVICE_ID, JudoDevice } = require('./lib/judoDevice');
+const { COMMANDS, DEFAULT_DEVICE_ID, DEFAULT_DEVICE_NAME, JudoDevice } = require('./lib/judoDevice');
 const JudoDeviceManagement = require('./lib/deviceManagement');
 const { getAdapterHelp } = require('./lib/help');
 const defaults = require('./io-package.json').native;
@@ -36,11 +36,7 @@ class Judoisoft extends utils.Adapter {
     async onReady() {
         await this.setStateAsync('info.connection', false, true);
         await this.subscribeStatesAsync(COMMANDS.flatMap(command => [command, `*.${command}`]));
-        const legacyIp = this.config.ipaddress?.trim();
-        const ip = this.config.ip?.trim() || (legacyIp === defaults.ipaddress ? '' : legacyIp) || '';
-        if (this.config.cloud || ip) {
-            await this.startDevice(DEFAULT_DEVICE_ID, 'Default device', { ...defaults, ...this.config, ip });
-        }
+        await this.loadDefaultDevice().catch(() => this.log.error('Could not load default device settings'));
 
         const devices = await this.getDevicesAsync();
         await Promise.all(
@@ -50,14 +46,49 @@ class Judoisoft extends utils.Adapter {
                 if (!stored || !this.isDeviceId(id)) {
                     return;
                 }
-                try {
-                    const config = { ...stored, password: stored.password ? this.decrypt(stored.password) : '' };
-                    await this.startDevice(id, object.common.name || id, config);
-                } catch {
-                    this.log.error(`[${id}] Could not load the device settings`);
-                }
+                await this.loadDevice(id, object.common.name || id, stored);
             }),
         );
+    }
+
+    async loadDefaultDevice() {
+        const stored = (await this.getObjectAsync('info'))?.native.defaultDevice;
+        if (stored !== undefined) {
+            // A null record means the default device was removed in Device Manager.
+            if (stored) {
+                await this.loadDevice(DEFAULT_DEVICE_ID, stored.name, stored.config);
+            }
+            return;
+        }
+
+        const { cloud, restApi, deviceIndex, interval, user, password, ipaddress } = { ...defaults, ...this.config };
+        const legacyIp = ipaddress?.trim();
+        const ip = this.config.ip?.trim() || (legacyIp === defaults.ipaddress ? '' : legacyIp) || '';
+        const config = { cloud, restApi, deviceIndex, interval, user, password, ip };
+        if (Object.entries(config).every(([key, value]) => value === defaults[key])) {
+            return;
+        }
+        try {
+            // adapter.config already contains the decrypted legacy password.
+            await this.saveDevice(DEFAULT_DEVICE_ID, DEFAULT_DEVICE_NAME, config);
+        } catch {
+            this.log.warn('Could not migrate the default device settings. Retrying at the next startup.');
+        }
+        await this.startDevice(DEFAULT_DEVICE_ID, DEFAULT_DEVICE_NAME, config);
+    }
+
+    /**
+     * @param {string} id - Device identifier.
+     * @param {ioBroker.StringOrTranslated} name - Device display name.
+     * @param {DeviceConfig} stored - Connection settings with an encrypted password.
+     */
+    async loadDevice(id, name, stored) {
+        try {
+            const config = { ...stored, password: stored.password ? this.decrypt(stored.password) : '' };
+            await this.startDevice(id, name, config);
+        } catch {
+            this.log.error(`[${id}] Could not load the device settings`);
+        }
     }
 
     /** @param {() => void} callback - Completes adapter shutdown. */
@@ -125,7 +156,9 @@ class Judoisoft extends utils.Adapter {
     async updateConnection() {
         if (!this.unloading) {
             const defaultDevice = this.devices.get(DEFAULT_DEVICE_ID);
-            const connected = defaultDevice?.connected ?? [...this.devices.values()].some(device => device.connected);
+            const connected = defaultDevice?.hasEndpoint()
+                ? defaultDevice.connected
+                : [...this.devices.values()].some(device => device.connected);
             await this.setStateAsync('info.connection', connected, true);
         }
     }
@@ -148,6 +181,9 @@ class Judoisoft extends utils.Adapter {
             this.updateConnection(),
         );
         this.devices.set(id, device);
+        if (!device.hasEndpoint()) {
+            return;
+        }
         try {
             await device.initialize();
             if (!this.unloading) {
@@ -219,10 +255,14 @@ class Judoisoft extends utils.Adapter {
             this.checkCurrentDevice(device);
             await device.stop();
             try {
-                await this.delObjectAsync(device.id, { recursive: true });
+                if (device.id === DEFAULT_DEVICE_ID) {
+                    await this.extendObjectAsync('info', { native: { defaultDevice: null } });
+                } else {
+                    await this.delObjectAsync(device.id, { recursive: true });
+                }
             } catch {
                 await this.startDevice(device.id, device.name, device.config);
-                throw new Error('Could not remove the device objects.');
+                throw new Error('Could not remove the device.');
             }
             this.devices.delete(device.id);
             await this.updateConnection();
@@ -231,7 +271,7 @@ class Judoisoft extends utils.Adapter {
 
     /** @param {JudoDevice} device - Device that the action applies to. */
     checkCurrentDevice(device) {
-        if (!this.isDeviceId(device.id) || this.devices.get(device.id) !== device) {
+        if (this.devices.get(device.id) !== device) {
             throw new Error('The device configuration has changed. Reopen the device to try again.');
         }
     }
@@ -243,10 +283,15 @@ class Judoisoft extends utils.Adapter {
      */
     async saveDevice(id, name, config) {
         const { password, ...settings } = config;
+        const stored = { ...settings, password: password ? this.encrypt(password) : '' };
+        if (id === DEFAULT_DEVICE_ID) {
+            await this.extendObjectAsync('info', { native: { defaultDevice: { name, config: stored } } });
+            return;
+        }
         await this.extendObjectAsync(id, {
             type: 'device',
             common: { name },
-            native: { judoisoft: { ...settings, password: password ? this.encrypt(password) : '' } },
+            native: { judoisoft: stored },
         });
     }
 }

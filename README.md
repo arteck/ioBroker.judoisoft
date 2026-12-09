@@ -17,9 +17,9 @@ A small excerpt just of the command options:
 
 ### Configure devices
 
-Existing installations keep their settings in the **Default device** tab. That device's IDs stay at the instance root, for example `judoisoft.0.Date` in REST API mode.
+On the first start after an upgrade, the adapter imports the existing settings into Device Manager as **Default device**. Edit that device in Device Manager. Its states use their existing IDs, such as `judoisoft.0.Date` in REST API mode.
 
-With the instance running, open **Devices** and choose **Add device**. Set a stable device ID, such as `workshop`, to create objects like `judoisoft.0.workshop.Date`. You can edit the device settings and display name in Device Manager. Device Manager requires ioBroker Admin 7.8.20 or newer.
+With the instance running, open the adapter settings to access Device Manager. Choose **Add device** and set a stable device ID, such as `workshop`, to create objects like `judoisoft.0.workshop.Date`. Device Manager requires ioBroker Admin 7.8.20 or newer.
 
 Each device has its own polling interval and credentials. For a local device, enter its IP address or host name. Enable **REST API** for the new JUDO connectivity module, which uses Basic Auth at `http://<ip>/api/rest/...` and defaults to `admin` / `Connectivity`. For cloud devices, enable **Cloud login** and enter the zero-based device index in your cloud account. Cloud login takes precedence when both options are enabled.
 
