@@ -55,8 +55,45 @@ async function waitFor(condition, message) {
     assert.fail(message);
 }
 
+/**
+ * @param {import('@iobroker/testing').IntegrationTestHarness} harness - Running test controller.
+ * @param {string} command - Adapter message command.
+ * @param {Record<string, unknown>} [message] - Adapter message payload.
+ */
+function sendToAdapter(harness, command, message = {}) {
+    return new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error(`No response to ${command}`)), 5000);
+        harness.sendTo(instance, command, message, response => {
+            clearTimeout(timeout);
+            resolve(response);
+        });
+    });
+}
+
 tests.integration(path.join(__dirname, '..'), {
     defineAdditionalTests({ suite, it }) {
+        suite('Adapter help', getHarness => {
+            it('advertises help and answers a callback without a device connection', async function () {
+                this.timeout(30_000);
+                const harness = getHarness();
+                await harness.changeAdapterConfig('judoisoft', { native: { restApi: true, ip: '' } });
+                const config = await harness.getAdapterConfig();
+                assert.equal(config?.common.supportedMessages?.['help'], true);
+                assert.equal(config?.common.supportedMessages?.deviceManager, true);
+
+                await harness.startAdapterAndWait();
+
+                const reply = await sendToAdapter(harness, 'help');
+                assert.ok(reply && typeof reply === 'object' && 'commands' in reply && 'help' in reply);
+                assert.deepEqual(reply.commands, [{ command: 'help', write: false }]);
+                assert.ok(typeof reply.help === 'string');
+                assert.match(reply.help, /judoisoft\.0\.info\.connection/);
+                assert.match(reply.help, /local REST API/);
+                assert.match(reply.help, /WaterStop \(boolean\) closes the shutoff valve with true/);
+                assert.doesNotMatch(reply.help, /StandBy/);
+            });
+        });
+
         suite('Device Manager', getHarness => {
             it('keeps legacy IDs while adding, editing and removing a second device', async function () {
                 this.timeout(45_000);
@@ -65,14 +102,7 @@ tests.integration(path.join(__dirname, '..'), {
                 const workshop = await restDevice('0607170a1b1b', 'workshop-password');
 
                 const getState = async id => (await harness.states.getStateAsync(`${instance}.${id}`))?.val;
-                const send = (command, message = {}) =>
-                    new Promise((resolve, reject) => {
-                        const timeout = setTimeout(() => reject(new Error(`No response to dm:${command}`)), 5000);
-                        harness.sendTo(instance, `dm:${command}`, message, response => {
-                            clearTimeout(timeout);
-                            resolve(response);
-                        });
-                    });
+                const send = (command, message = {}) => sendToAdapter(harness, `dm:${command}`, message);
                 const startAdapter = async () => {
                     await harness.startAdapter();
                     await waitFor(async () => (await getState('info.connection')) === true, 'Default device connected');
@@ -202,6 +232,11 @@ tests.integration(path.join(__dirname, '..'), {
                     assert.equal(await getState('workshop.Date'), 1688639247000);
                     assert.equal(await getState('workshop.info.connection'), true);
                     assert.equal(await harness.objects.getObjectAsync(`${instance}.Date`), null);
+                    const reply = await sendToAdapter(harness, 'help');
+                    assert.ok(reply && typeof reply === 'object' && 'help' in reply && typeof reply.help === 'string');
+                    assert.match(reply.help, /Writable states under judoisoft\.0\.workshop/);
+                    assert.match(reply.help, /States under judoisoft\.0\.workshop \(local REST API/);
+                    assert.doesNotMatch(reply.help, /Writable states under judoisoft\.0 /);
                 } finally {
                     workshop.server.close();
                 }

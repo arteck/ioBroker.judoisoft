@@ -25,6 +25,19 @@ Each device has its own polling interval and credentials. For a local device, en
 
 `judoisoft.0.info.connection` follows the default device when configured. Otherwise, it reports whether any device is connected. Each additional device reports its own connection at `judoisoft.0.<device>.info.connection`.
 
+### MCP and agent help
+
+The adapter advertises `common.supportedMessages.help`. Agents such as pi-agent can use `adapter_help` to discover the
+state paths, telemetry, and controls for each configured device. Scripts can query the same help over the
+ioBroker message bus. Replace `judoisoft.0` with the instance you want to query.
+
+```javascript
+sendTo('judoisoft.0', 'help', {}, response => log(response.help));
+```
+
+The read-only reply contains a `help` string and a `commands` array with `{ command: 'help', write: false }`.
+Device controls use state writes with `ack: false`.
+
 ## Changelog
 ### 1.1.7 (2026-09-09)
 - try fix release

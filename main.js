@@ -3,6 +3,7 @@
 const utils = require('@iobroker/adapter-core');
 const { COMMANDS, DEFAULT_DEVICE_ID, JudoDevice } = require('./lib/judoDevice');
 const JudoDeviceManagement = require('./lib/deviceManagement');
+const { getAdapterHelp } = require('./lib/help');
 const defaults = require('./io-package.json').native;
 
 /** @typedef {import('./lib/judoDevice').DeviceConfig} DeviceConfig */
@@ -28,6 +29,7 @@ class Judoisoft extends utils.Adapter {
         });
         new JudoDeviceManagement(this);
         this.on('stateChange', this.onStateChange.bind(this));
+        this.on('message', this.onMessage.bind(this));
         this.on('unload', this.onUnload.bind(this));
     }
 
@@ -94,6 +96,30 @@ class Judoisoft extends utils.Adapter {
         if (device?.stateId(command) === relativeId) {
             void device.handleCommand(command, state.val);
         }
+    }
+
+    /**
+     * Replies with help for the configured JUDO devices.
+     *
+     * @param {ioBroker.Message} message - The incoming message.
+     */
+    async onMessage(message) {
+        if (message?.command !== 'help' || !message.callback) {
+            return;
+        }
+        await this.devicesLoaded;
+        /** @type {import('./lib/help').HelpDevice[]} */
+        const devices = [...this.devices.values()].map(device => ({
+            namespace: device.id === DEFAULT_DEVICE_ID ? this.namespace : `${this.namespace}.${device.id}`,
+            mode: device.isCloudMode() ? 'cloud' : device.isRestApiMode() ? 'rest' : 'local',
+        }));
+        if (!devices.length) {
+            devices.push({
+                namespace: this.namespace,
+                mode: this.config.cloud ? 'cloud' : this.config.restApi ? 'rest' : 'local',
+            });
+        }
+        this.sendTo(message.from, message.command, getAdapterHelp(this.namespace, devices), message.callback);
     }
 
     async updateConnection() {

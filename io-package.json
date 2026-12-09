@@ -88,9 +88,6 @@
     "adminUI": {
       "config": "json"
     },
-        "supportedMessages": {
-            "deviceManager": true
-        },
     "compact": true,
     "licenseInformation": {
       "type": "free",
@@ -112,11 +109,16 @@
     "type": "household",
     "singletonHost": false,
     "logTransporter": true,
+    "messagebox": true,
+    "supportedMessages": {
+      "help": true,
+      "deviceManager": true
+    },
     "connectionType": "local",
     "dataSource": "push",
     "globalDependencies": [
       {
-                "admin": ">=7.8.20"
+        "admin": ">=7.8.20"
       }
     ],
     "dependencies": [
@@ -156,6 +158,7 @@
       "common": {
         "role": "indicator.connected",
         "name": "If connected",
+        "desc": "Whether the adapter is communicating in the configured connection mode.",
         "type": "boolean",
         "read": true,
         "write": false,
