@@ -111,13 +111,14 @@
     "logTransporter": true,
     "messagebox": true,
     "supportedMessages": {
-      "help": true
+      "help": true,
+      "deviceManager": true
     },
     "connectionType": "local",
     "dataSource": "push",
     "globalDependencies": [
       {
-        "admin": ">=7.6.20"
+        "admin": ">=7.8.20"
       }
     ],
     "dependencies": [
