@@ -25,6 +25,17 @@ Each device has its own polling interval and credentials. For a local device, en
 
 `judoisoft.0.info.connection` follows the default device when configured. Otherwise, it reports whether any device is connected. Each additional device reports its own connection at `judoisoft.0.<device>.info.connection`.
 
+### Advanced Read (experimental)
+
+In Device Manager, enable **Advanced Read (experimental)** for a device in REST API mode to poll additional telemetry. The option is off by default. It uses the connectivity module's undocumented endpoints for these device types:
+
+- i-soft safe / SAFE+ (`0x33`, `0x56`, `0x57`)
+- i-soft K SAFE+ (`0x42`, `0x51`, `0x67`)
+
+The adapter reads the valve position (`WaterStopStatus` and `WaterStop`), whether regeneration is running and the total regeneration count (`RegenerationActive` and `RegenerationCount`), hours until maintenance (`MaintenanceHours`) and battery capacity in percent (`Battery`). The `AdvancedRead` channel contains expert states for the raw payloads.
+
+The response formats are experimental. A failed read or a response of an unexpected length leaves the corresponding values as they were. An HTTP 401, 403 or 404 suspends advanced reads for the entire adapter instance until it restarts.
+
 ### MCP and agent help
 
 The adapter advertises `common.supportedMessages.help`. Agents such as pi-agent can use `adapter_help` to discover the
@@ -42,6 +53,7 @@ Device controls use state writes with `ack: false`.
 
 ### **WORK IN PROGRESS**
 
+- Add experimental REST polling of valve position, regeneration, maintenance hours and battery for i-soft safe / SAFE+ and i-soft K SAFE+ through the connectivity module's undocumented service endpoint. Opt-in per device. (#217)
 - Manage multiple JUDO devices in one instance through ioBroker Device Manager. Each device has its own cloud, local, or REST API connection settings and polling interval.
 - Import existing settings automatically as an editable default device. It keeps root-level IDs such as `judoisoft.0.Date`. Additional devices use IDs such as `judoisoft.0.workshop.Date`.
 - Require ioBroker Admin 7.8.20 or newer.

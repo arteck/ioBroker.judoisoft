@@ -18,6 +18,7 @@ class Judoisoft extends utils.Adapter {
         /** @type {Map<string, JudoDevice>} */
         this.devices = new Map();
         this.deviceChanges = Promise.resolve();
+        this.serviceReadStatus = { disabled: false };
         this.unloading = false;
         /** @type {Promise<void>} */
         this.devicesLoaded = new Promise(resolve => {
@@ -61,10 +62,13 @@ class Judoisoft extends utils.Adapter {
             return;
         }
 
-        const { cloud, restApi, deviceIndex, interval, user, password, ipaddress } = { ...defaults, ...this.config };
+        const { cloud, restApi, advancedRead, deviceIndex, interval, user, password, ipaddress } = {
+            ...defaults,
+            ...this.config,
+        };
         const legacyIp = ipaddress?.trim();
         const ip = this.config.ip?.trim() || (legacyIp === defaults.ipaddress ? '' : legacyIp) || '';
-        const config = { cloud, restApi, deviceIndex, interval, user, password, ip };
+        const config = { cloud, restApi, advancedRead, deviceIndex, interval, user, password, ip };
         if (Object.entries(config).every(([key, value]) => value === defaults[key])) {
             return;
         }
@@ -84,7 +88,11 @@ class Judoisoft extends utils.Adapter {
      */
     async loadDevice(id, name, stored) {
         try {
-            const config = { ...stored, password: stored.password ? this.decrypt(stored.password) : '' };
+            const config = {
+                ...stored,
+                advancedRead: stored.advancedRead ?? defaults.advancedRead,
+                password: stored.password ? this.decrypt(stored.password) : '',
+            };
             await this.startDevice(id, name, config);
         } catch {
             this.log.error(`[${id}] Could not load the device settings`);
@@ -177,8 +185,13 @@ class Judoisoft extends utils.Adapter {
         if (this.unloading) {
             return;
         }
-        const device = new JudoDevice(this, id, typeof name === 'string' ? name : name.en, config, () =>
-            this.updateConnection(),
+        const device = new JudoDevice(
+            this,
+            id,
+            typeof name === 'string' ? name : name.en,
+            config,
+            () => this.updateConnection(),
+            this.serviceReadStatus,
         );
         this.devices.set(id, device);
         if (!device.hasEndpoint()) {

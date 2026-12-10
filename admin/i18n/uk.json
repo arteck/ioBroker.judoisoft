@@ -3,6 +3,8 @@
     "ip_label": "IP-адреса",
     "cloud_label": "Вхід через хмару",
     "restapi_label": "REST API (новий модуль підключення)",
+    "advancedRead_label": "Advanced Read (experimental)",
+    "advancedRead_tooltip": "Зчитує додаткові значення через недокументований інтерфейс модуля підключення. Лише для i-soft SAFE+ / K SAFE+.",
     "interval_label": "Інтервал опитування [с]",
     "user_label": "Ім'я користувача",
     "password_label": "Пароль",

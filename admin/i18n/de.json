@@ -3,6 +3,8 @@
     "ip_label": "IP-Adresse",
     "cloud_label": "Cloud-Login",
     "restapi_label": "REST API (neues Konnektivitätsmodul)",
+    "advancedRead_label": "Advanced Read (experimental)",
+    "advancedRead_tooltip": "Liest zusätzliche Werte über eine undokumentierte Schnittstelle des Connectivity-Moduls. Nur für i-soft SAFE+ / K SAFE+.",
     "interval_label": "Abfrageintervall [Sek.]",
     "user_label": "Benutzername",
     "password_label": "Passwort",
