@@ -4,7 +4,7 @@
     "cloud_label": "Cloud-Login",
     "restapi_label": "REST API (neues Konnektivitätsmodul)",
     "advancedRead_label": "Advanced Read (experimental)",
-    "advancedRead_tooltip": "Liest zusätzliche Werte über eine undokumentierte Schnittstelle des Connectivity-Moduls. Nur für i-soft SAFE+ / K SAFE+.",
+    "advancedRead_tooltip": "Liest zusätzliche Werte über eine undokumentierte Schnittstelle des Connectivity-Moduls. Regeneration und Wartung für ausgewählte Gerätetypen. Ventilzustand und Akku nur für i-soft safe / SAFE+ und i-soft K SAFE+. Für i-dos eco ist hier nur Wartung verfügbar.",
     "interval_label": "Abfrageintervall [Sek.]",
     "user_label": "Benutzername",
     "password_label": "Passwort",

@@ -4,7 +4,7 @@
     "cloud_label": "Login na nuvem",
     "restapi_label": "REST API (novo módulo de conectividade)",
     "advancedRead_label": "Advanced Read (experimental)",
-    "advancedRead_tooltip": "Lê valores adicionais por meio de uma interface não documentada do módulo de conectividade. Apenas para i-soft SAFE+ / K SAFE+.",
+    "advancedRead_tooltip": "Lê valores adicionais por meio de uma interface não documentada do módulo de conectividade. Regeneração e manutenção para determinados tipos de dispositivos. Posição da válvula e bateria apenas para i-soft safe / SAFE+ e i-soft K SAFE+. Para i-dos eco, apenas a manutenção está disponível aqui.",
     "interval_label": "Intervalo de consulta [seg]",
     "user_label": "Nome de usuário",
     "password_label": "Senha",
