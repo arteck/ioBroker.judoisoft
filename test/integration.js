@@ -133,6 +133,7 @@ tests.integration(path.join(__dirname, '..'), {
                     assert.deepEqual(settings, {
                         cloud: false,
                         restApi: true,
+                        advancedRead: false,
                         deviceIndex: 2,
                         interval: 1,
                         user: 'admin',
