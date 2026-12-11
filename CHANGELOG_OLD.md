@@ -1,4 +1,13 @@
 # Older changes
+## 1.1.3 (2026-07-18)
+
+- (copilot) Adapter requires node.js >= 22 now
+- (iobroker-bot) Adapter requires node.js >= 20 now.
+- (@SimonFischer04) support rest-api (#143). closes #32, closes #82
+- (@arteck, @SimonFischer04) (dependency) bump / cleanups
+- (@SimonFischer04) Migration to ESLint 9 and @iobroker/eslint-config. #114
+- (@SimonFischer04) Migrate admin config to ioBroker jsonConfig. Closes #55
+
 ## 1.1.2 (2025-01-04)
 
 - (arteck) corr some errors

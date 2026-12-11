@@ -51,8 +51,7 @@ The read-only reply contains a `help` string and a `commands` array with `{ comm
 Device controls use state writes with `ack: false`.
 
 ## Changelog
-
-### **WORK IN PROGRESS**
+### 1.2.0 (2026-12-11)
 
 - Add opt-in experimental REST polling of valve position, regeneration, maintenance hours and battery for i-soft safe / SAFE+ and i-soft K SAFE+, regeneration and maintenance hours for SOFTwell KP (`0x62`) and other supported types, and maintenance hours for i-dos eco (`0x41`). (#217)
 - Manage multiple JUDO devices in one instance through ioBroker Device Manager. Each device has its own cloud, local, or REST API connection settings and polling interval.
@@ -75,15 +74,6 @@ Device controls use state writes with `ack: false`.
 - Fix issues detected by repository checker
 - Derive `info.connection` from the active mode (local REST vs cloud) - #212
 - Cloud login takes precedence over REST API when both are enabled
-
-### 1.1.3 (2026-07-18)
-
-- (copilot) Adapter requires node.js >= 22 now
-- (iobroker-bot) Adapter requires node.js >= 20 now.
-- (@SimonFischer04) support rest-api (#143). closes #32, closes #82
-- (@arteck, @SimonFischer04) (dependency) bump / cleanups
-- (@SimonFischer04) Migration to ESLint 9 and @iobroker/eslint-config. #114
-- (@SimonFischer04) Migrate admin config to ioBroker jsonConfig. Closes #55
 
 ### Older entries
 See [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
