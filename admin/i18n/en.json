@@ -3,6 +3,8 @@
     "ip_label": "IP address",
     "cloud_label": "Cloud login",
     "restapi_label": "REST API (new connectivity module)",
+    "advancedRead_label": "Advanced Read (experimental)",
+    "advancedRead_tooltip": "Reads additional values through an undocumented interface of the connectivity module. Regeneration and maintenance for selected device types. Valve position and battery only for i-soft safe / SAFE+ and i-soft K SAFE+. For i-dos eco, only maintenance is available here.",
     "interval_label": "Polling interval [sec]",
     "user_label": "Username",
     "password_label": "Password",

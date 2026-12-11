@@ -3,6 +3,8 @@
     "ip_label": "IP 地址",
     "cloud_label": "云登录",
     "restapi_label": "REST API（新连接模块）",
+    "advancedRead_label": "Advanced Read (experimental)",
+    "advancedRead_tooltip": "通过连接模块未公开的接口读取额外数据。再生和维护数据适用于部分设备型号。阀门位置和电池电量仅适用于 i-soft safe / SAFE+ 和 i-soft K SAFE+。i-dos eco 在此仅支持维护数据。",
     "interval_label": "轮询间隔 [秒]",
     "user_label": "用户名",
     "password_label": "密码",

@@ -3,6 +3,8 @@
     "ip_label": "IP-адреса",
     "cloud_label": "Вхід через хмару",
     "restapi_label": "REST API (новий модуль підключення)",
+    "advancedRead_label": "Advanced Read (experimental)",
+    "advancedRead_tooltip": "Зчитує додаткові значення через недокументований інтерфейс модуля підключення. Регенерація та обслуговування для окремих типів пристроїв. Положення клапана й заряд акумулятора лише для i-soft safe / SAFE+ та i-soft K SAFE+. Для i-dos eco тут доступні лише дані обслуговування.",
     "interval_label": "Інтервал опитування [с]",
     "user_label": "Ім'я користувача",
     "password_label": "Пароль",

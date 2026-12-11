@@ -3,6 +3,8 @@
     "ip_label": "Adres IP",
     "cloud_label": "Logowanie do chmury",
     "restapi_label": "REST API (nowy moduł łączności)",
+    "advancedRead_label": "Advanced Read (experimental)",
+    "advancedRead_tooltip": "Odczytuje dodatkowe wartości przez nieudokumentowany interfejs modułu łączności. Regeneracja i konserwacja dla wybranych typów urządzeń. Położenie zaworu i stan akumulatora tylko dla i-soft safe / SAFE+ i i-soft K SAFE+. Dla i-dos eco dostępne są tutaj tylko dane konserwacji.",
     "interval_label": "Interwał odpytywania [s]",
     "user_label": "Nazwa użytkownika",
     "password_label": "Hasło",
