@@ -82,7 +82,7 @@ See [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
 The MIT License (MIT)
 
-Copyright (c) 2018-2026 Arthur Rupp arteck@outlook.com
+Copyright (c) 2018-2027 Arthur Rupp arteck@outlook.com
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
